@@ -1,0 +1,51 @@
+
+# Importing libraries
+from langchain_core.output_parsers import StrOutputParser
+from langchain_community.chat_models import ChatLlamaCpp
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnableParallel, RunnableLambda
+
+
+# Loading first model
+model1 = ChatLlamaCpp(
+    model_path=r"C:\Users\User\Downloads\tinyllama-1.1b-chat-v1.0.Q2_K.gguf",
+    verbose=False
+)
+
+# Loading second model
+model2 = ChatLlamaCpp(
+    model_path=r"C:\Users\User\Downloads\tinyllama-1.1b-chat-v1.0.Q2_K.gguf",
+    verbose=False
+)
+
+# Creating prompts
+short = ChatPromptTemplate.from_template(
+    "Explain {topic} in simple words"
+)
+
+detailed = ChatPromptTemplate.from_template(
+    "Explain {topic} in detail with examples"
+)
+
+# Creating parser
+parser = StrOutputParser()
+
+# Creating parallel runnables using lambda
+runnables = RunnableParallel({
+    "short": RunnableLambda(lambda x: x["short"]) | short | model1 | parser,
+
+    "detailed": RunnableLambda(lambda x: x["detailed"]) | detailed | model2 | parser
+})
+
+# Running both chains
+result = runnables.invoke({
+    "short": {"topic": "What are runnables?"},
+    "detailed": {"topic": "Why do we use parallel runnables?"}
+})
+
+# Printing results
+print("\nSHORT ANSWER:")
+print(result["short"])
+
+print("\nDETAILED ANSWER:")
+print(result["detailed"])
